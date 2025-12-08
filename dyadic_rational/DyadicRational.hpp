@@ -1,0 +1,198 @@
+#pragma once
+
+#include "BigNum/BigNum.hpp"
+#include <stdexcept>
+#include <string>
+#include <iostream>
+#include <algorithm>
+#include <cmath>
+
+/**
+ * Класс для представления двоично-рациональных чисел.
+ * Двоично-рациональное число - число вида k/(2^p).
+ * - k - число с произвольной точностью (BigNum).
+ * - p - степень двойки (int64).
+ * 
+ * Такой формат позволяет выполнить сложение, вычитание и умножение.
+ * Касательно BigNum (числителя):
+ * при переводе происходит сдвиг на 53 бита (так как мантисса в типе double занимает 52 бита) -
+ * это позволяет представить любое число типа double в целочисленном формате. Из полу-
+ * чившегося числа отсекаются 32-битные числа и записываются в массив. Нулевой элемент
+ * массива - биты 0-31; первый - биты 32-63... Для восстановления исходного числителя
+ * необходимо просуммировать все числа массива, помноженные на (2^32)^i, где i - индекс
+ * числа в массиве.
+ */
+class DyadicRational {
+public:
+    Bignum k;
+    int64_t p;
+
+private:
+    /**
+     * Функция для сокращения дроби, если числитель - чётное число.
+     * Использует битовый сдвиг вправо для сокращения.
+     */
+    void normalize() {
+        if (k == Bignum(0)) {
+            p = 0;
+            return;
+        }
+        
+        int trailing_zeros = k.count_trailing_zeros();
+        //int shift_amount = std::min((long long)trailing_zeros, p);
+
+        if (trailing_zeros > 0) {
+            k = k.shift_right(trailing_zeros);
+            p -= trailing_zeros;
+        }
+    }
+
+public:
+    DyadicRational() : k(0), p(0) {}
+    DyadicRational(const Bignum& num) : k(num), p(0) {}
+    DyadicRational(long long num) : k(num), p(0) {}
+    DyadicRational(int num) : k(static_cast<long long>(num)), p(0) {}
+
+    /**
+     * Конструктор двоично-рационального числа из double.
+     * - Разбивает число double на мантиссу и экспоненту.
+     * - Сдвигает мантиссу влево на 53 бита, преобразуя её в целое число.
+     * - Корректирует p, чтобы компенсировать сдвиг.
+     */
+    DyadicRational(double d) {
+        if (d == 0.0) {
+            k = Bignum(0);
+            p = 0;
+            return;
+        }
+        int exp;
+        double mantissa = std::frexp(d, &exp); 
+        int64_t precision_bits = 53;
+    
+        double k_double = std::ldexp(mantissa, precision_bits);
+        k = Bignum(static_cast<long long>(k_double));
+        
+        p = precision_bits - exp;
+        normalize();
+    }
+
+    DyadicRational(const Bignum& num, int64_t exp) : k(num), p(exp) {
+        normalize();
+    }
+    DyadicRational(long long num, int64_t exp) : k(num), p(exp) {
+        normalize();
+    }
+
+    /**
+     * Сложение двоично-рациональных чисел.
+     * - Приводит дроби к одинаковой степени двойки p_max.
+     * - Числитель дроби, степень двойки которой оказалась меньше сдвигается влево на (p_max - p) бит.
+     * - Числители суммируются.
+     */
+    DyadicRational operator+(const DyadicRational& other) const {
+        int64_t p_max = std::max(p, other.p);
+        
+        int64_t p_diff_1 = p_max - p;
+        int64_t p_diff_2 = p_max - other.p;
+
+        // k1' = k1 << p_diff_1
+        Bignum k1_new = k.shift_left(p_diff_1); 
+        Bignum k2_new = other.k.shift_left(p_diff_2);
+        
+        return DyadicRational(k1_new + k2_new, p_max); 
+    }
+
+    /**
+     * Вычитание двоично-рациональных чисел.
+     * - Приводит дроби к одинаковой степени двойки p_max.
+     * - Числитель дроби, степень двойки которой оказалась меньше сдвигается влево на (p_max - p) бит.
+     * - Числители вычитаются.
+     */
+    DyadicRational operator-(const DyadicRational& other) const {
+        int64_t p_max = std::max(p, other.p);
+        int64_t p_diff_1 = p_max - p;
+        int64_t p_diff_2 = p_max - other.p;
+
+        Bignum k1_new = k.shift_left(p_diff_1);
+        Bignum k2_new = other.k.shift_left(p_diff_2);
+        
+        return DyadicRational(k1_new - k2_new, p_max);
+    }
+    
+    DyadicRational operator-() const {
+        return DyadicRational(-k, p); 
+    }
+
+    /**
+     * Умножение двоично-рациональных чисел.
+     * - Числители перемножаются.
+     * - Степени двойки знаменателей складываются.
+     */
+    DyadicRational operator*(const DyadicRational& other) const {
+        return DyadicRational(k * other.k, p + other.p);
+    }
+
+    bool operator<(const DyadicRational& other) const {
+        int64_t p_max = std::max(p, other.p);
+        int64_t p_diff_1 = p_max - p;
+        int64_t p_diff_2 = p_max - other.p;
+
+        Bignum k1_new = k.shift_left(p_diff_1);
+        Bignum k2_new = other.k.shift_left(p_diff_2);
+
+        return k1_new < k2_new;
+    }
+    
+    bool operator==(const DyadicRational& other) const {
+        int64_t p_max = std::max(p, other.p);
+        int64_t p_diff_1 = p_max - p;
+        int64_t p_diff_2 = p_max - other.p;
+        Bignum k1_new = k.shift_left(p_diff_1);
+        Bignum k2_new = other.k.shift_left(p_diff_2);
+        return k1_new == k2_new;
+    }
+
+    bool operator!=(const DyadicRational& other) const { return !(*this == other); }
+    bool operator>(const DyadicRational& other) const { return other < *this; }
+    bool operator<=(const DyadicRational& other) const { return !(*this > other); }
+    bool operator>=(const DyadicRational& other) const { return !(*this < other); }
+
+    std::string to_string_debug() const {
+        return k.to_string_debug() + "/(2^" + std::to_string(p) + ")";
+    }
+
+    /**
+     * Сохраняет число в бинарный поток в формате:
+     * - k - BigNum.
+     * - p - int64 (8 байт).
+     */
+    double to_double_approx() const {
+        double k_double = k.to_double_approx();
+        return std::ldexp(k_double, -p);
+    }
+
+    void serialize(std::ofstream& out) const {
+        out.write(reinterpret_cast<const char*>(&p), sizeof(int64_t));
+        k.serialize(out);
+    }
+
+    void deserialize(std::ifstream& in) {
+        in.read(reinterpret_cast<char*>(&p), sizeof(int64_t));
+        k.deserialize(in);
+    }
+
+    DyadicRational div_pow2(int power) const {
+        if (power < 0) throw std::runtime_error("div_pow2: negative power");
+        if (k == Bignum(0)) return *this;
+
+        // Просто увеличиваем знаменатель (p + power)
+        // k / 2^p  разделить на 2^power  ->  k / 2^(p + power)
+        return DyadicRational(k, p + power);
+    }
+};
+
+// Перегрузка для вывода в std::cout
+inline std::ostream& operator<<(std::ostream& os, const DyadicRational& r) {
+    os << r.to_string_debug();
+    return os;
+}
