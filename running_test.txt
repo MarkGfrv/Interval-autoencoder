@@ -2,6 +2,7 @@ Prerequisites:
 1. Должен быть установлен mingw: https://winlibs.com/
 Mingw идёт вместе с компилятором g++, проверить версию можно как: g++ --version
 2. Должен быть установлен CMake
+3. Должен быть установлен OpenCV.
 
 
 Для opencv нужен компилятор Visual Studio (например, Visual Studio 2017):
