@@ -47,7 +47,7 @@ private:
      * - Градиент для X = (dLoss/dZ) * Y.
      * - Градиент для Y = (dLoss/dZ) * X.
      * 3. Loss - источник градиента. Вычисляется производная ошибки по выходу сети dLoss/dOutput. Зависит от типа ошибки, например,
-     * для Recon Loss производная имеет вид: dLoss/dOutput = 2*(Output - Target)
+     * для Recon Loss частная производная по границам имеет вид: dLoss/dL = dLoss/dU = w * (Mid - Target)
      * 4. SPLIT/MERGE - градиент передаётся без изменения масштаба.
      */
     void distribute_grad(Node& node) {
