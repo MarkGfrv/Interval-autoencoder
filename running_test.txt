@@ -1,0 +1,14 @@
+Prerequisites:
+1. Должен быть установлен mingw: https://winlibs.com/
+Mingw идёт вместе с компилятором g++, проверить версию можно как: g++ --version
+2. Должен быть установлен CMake
+3. Для диаграмм классов должны быть установлены doxygen и graphviz
+
+Для opencv нужен компилятор Visual Studio 2017:
+1. Создать папку build
+2. cmake -G "Visual Studio 17 2022" .. - выполнить эту команду из папки build
+3. cmake --build . --config Release
+
+Ctrl+Shift+P -> CMake: build
+Потом запуск выбранного файла по символу внизу слева, справа от жука (Launch debugger)
+Или перейти по пути build -> Release и запустить файл run_interval_nn.exe
