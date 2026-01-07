@@ -1,0 +1,30 @@
+Prerequisites:
+1. Должен быть установлен mingw: https://winlibs.com/
+Mingw идёт вместе с компилятором g++, проверить версию можно как: g++ --version
+2. Должен быть установлен CMake
+3. Для диаграмм классов должны быть установлены doxygen и graphviz
+
+1. Удалить все файлы, сгенерированные CMake - Makefile, CMakeCache, cmake_install.cmake, директорию CMakeFiles
+2. Удалить директорию build
+Remove-Item -Recurse -Force build
+3. Создать директорию build
+mkdir build
+4. Перейти в директорию build
+cd build
+5. Генерация проекта
+cmake -G "MinGW Makefiles" -D CMAKEKE_C_COMPILER=C:/mingw64/mingw64/bin/gcc.exe -D CMAKE_CXX_COMPILER=C:/mingw64/mingw64/bin/g++.exe ..
+6. Сборка проекта (из директории build)
+cmake --build .
+7. В папке build появится папка tests
+8. ./tests/interval_tests.exe
+9. Для билда диаграмм классов
+cmake --build . --target class-diagrams
+
+
+Для opencv нужен другой компилятор - Visual Studio 2017:
+1. Создать папку build
+2. cmake -G "Visual Studio 17 2022" .. - выполнить эту команду из папки build
+3. cmake --build . --config Release
+
+Ctrl+Shift+P -> CMake: build
+Потом запуск выбранного файла по символу внизу слева, справа от жука (Launch debugger)
